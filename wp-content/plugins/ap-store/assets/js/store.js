@@ -348,6 +348,8 @@
 		const f = b.querySelector('[data-first]') || b.querySelector('.aps-scr input:not([tabindex="-1"]), .aps-scr button');
 		if (f && (!host || o.focus)) { f.focus({ preventScroll: true }); }
 	}
+	/** A name can be in either alphabet: the side it starts from follows the first letter, and the page's language while it's empty. */
+	const nameBox = (at) => { const i = h('input', Object.assign({ class: 'aps-in', maxlength: 60 }, at)), side = () => { i.dir = i.value.trim() ? 'auto' : lang === 'fa' ? 'rtl' : 'ltr'; }; i.addEventListener('input', side); side(); return i; };
 	const field = (label, name, at) => { const id = 'aps-' + name; return h('div', { class: 'aps-f' }, h('label', { for: id }, label), h('input', Object.assign({ class: 'aps-in', id, name, required: true }, at))); };
 	const errLine = () => h('p', { class: 'aps-err', role: 'alert', hidden: true });
 	const say = (el, e, ok) => { el.textContent = e ? (e.message || e) : ''; el.hidden = !e; el.classList.toggle('is-ok', !!ok); };
@@ -381,7 +383,7 @@
 		const ir = way === 'rial', cap = captcha(), err = errLine();
 		const go = h('button', { class: 'aps-btn', type: 'submit' }, t('send'));
 		const form = h('form', { novalidate: true },
-			field(t('f_name'), 'name', { autocomplete: 'name', maxlength: 60, value: typed.name, dir: 'auto' }),
+			h('div', { class: 'aps-f' }, h('label', { for: 'aps-name' }, t('f_name')), nameBox({ id: 'aps-name', name: 'name', required: true, autocomplete: 'name', value: typed.name })),
 			ir ? field(t('f_phone'), 'phone', { type: 'tel', inputmode: 'tel', autocomplete: 'tel', dir: 'ltr', placeholder: '0912 345 6789', value: typed.phone }) : null,
 			field(t('f_email'), 'email', { type: 'email', inputmode: 'email', autocomplete: 'email', dir: 'ltr', value: typed.email }),
 			h('input', { class: 'aps-hp', name: 'website', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true' }), cap.el, err, go,
@@ -552,7 +554,12 @@
 			page.replaceChildren(...[said ? head() : null, box].filter(Boolean));
 			turn();
 			page.parentNode.classList.add('is-out');
-			box.apDone = () => { page.parentNode.classList.remove('is-out'); account(); };
+			box.apDone = () => {
+				const lamp = page.parentNode.querySelector('[data-light]');
+				page.parentNode.classList.remove('is-out');
+				if (lamp) { lamp.dataset.hot = '.80,.46'; dispatchEvent(new Event('resize')); } // from behind the wall to where it stands for people who are in
+				account();
+			};
 			host = box;
 			signin();
 			return;
@@ -588,7 +595,7 @@
 	}
 	function detailsPart(redraw) {
 		const m = S.me, msg = errLine();
-		const name = h('input', { class: 'aps-in', value: m.name, maxlength: 60, 'aria-label': t('f_name'), dir: 'auto' }), save = h('button', { class: 'aps-btn aps-btn--line', type: 'submit' }, t('save'));
+		const name = nameBox({ value: m.name, 'aria-label': t('f_name') }), save = h('button', { class: 'aps-btn aps-btn--line', type: 'submit' }, t('save'));
 		const f = h('form', { class: 'aps-row', onsubmit: async (e) => { e.preventDefault(); busy(save, true); try { const r = await call('me', { name: name.value }); S.me = r.me; paint(); say(msg, t('saved'), true); } catch (er) { say(msg, er); } busy(save, false); } }, name, save);
 		const line = (kind, v, ok) => h('div', { class: 'aps-who' }, h('span', null, h('small', null, t(kind === 'email' ? 'f_email' : 'f_phone')), h('b', { dir: 'ltr' }, v || t('none')), v && ok ? h('em', null, icon('check'), t('confirmed')) : null), link(t(!v ? 'add' : ok ? 'change' : 'confirm'), (e) => card.open(() => own(kind, () => { card.close(); redraw(); }, ok ? '' : v, kind === 'phone' ? t('ph_p') : ''), e.currentTarget)));
 		return h('section', null, h('h2', null, t('a_det')), m.staff ? null : f, msg, line('email', m.email, m.email_ok), m.staff ? null : line('phone', m.phone, m.phone_ok));

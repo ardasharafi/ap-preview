@@ -170,20 +170,21 @@
 
 	/* ---------------------------------------------------------------- saying so, where it matters */
 	var css = document.createElement('style');
-	css.textContent = '.demo-tag{position:fixed;z-index:28;left:0;bottom:0;padding:5px 22px 5px 20px;background:#23292e;color:#eef0f1;font:500 13.5px/1.8 IRANSansX,Outfit,Tahoma,sans-serif;direction:rtl;clip-path:polygon(0 0,100% 0,calc(100% - 7px) 100%,0 100%);pointer-events:none}.aps-open .demo-tag,.demo-tag.is-off{display:none}.demo-hint{margin-top:14px!important;padding:8px 14px!important;background:#1b2024;color:#f3cd7c;font:500 14.5px/1.9 IRANSansX,Outfit,Tahoma,sans-serif;direction:rtl;text-align:right}.demo-row{display:flex;align-items:center;gap:28px}@media(max-width:760px){.demo-tag{font-size:12.5px;padding:3px 18px 3px 14px}}';
+	css.textContent = '.demo-tag{position:fixed;z-index:28;left:0;bottom:0;padding:5px 22px 5px 20px;background:#23292e;color:#eef0f1;font:500 13px/1.8 Outfit,sans-serif;clip-path:polygon(0 0,100% 0,calc(100% - 7px) 100%,0 100%);pointer-events:none}.aps-open .demo-tag,.demo-tag.is-off{display:none}.demo-hint{margin-top:14px!important;padding:8px 14px!important;background:#1b2024;color:#f3cd7c;font:500 13.5px/1.7 Outfit,sans-serif}.demo-hint[lang=fa]{font:500 13.5px/1.9 IRANSansX,Outfit,Tahoma,sans-serif;direction:rtl;text-align:right}.demo-row{display:flex;align-items:center;gap:28px}@media(max-width:760px){.demo-tag{font-size:12.5px;padding:3px 18px 3px 14px}}';
 	document.head.append(css);
 	var tag = document.createElement('p');
 	tag.className = 'demo-tag';
-	tag.textContent = 'نسخه‌ی نمایشی';
+	tag.textContent = 'Preview';
 	document.body.append(tag);
 	var foot = document.querySelector('.foot'); // at the end of a page it makes room for the logo
 	if (foot && window.IntersectionObserver) { new IntersectionObserver(function (es) { tag.classList.toggle('is-off', es[es.length - 1].isIntersecting); }).observe(foot); }
 	var hint = function () {
 		document.querySelectorAll('.aps-scr > header').forEach(function (h) {
 			if (h.querySelector('.demo-hint')) { return; }
-			var p = document.createElement('p'), code = h.parentNode.querySelector('.aps-code');
+			var p = document.createElement('p'), code = h.parentNode.querySelector('.aps-code'), fa = !!h.closest('[lang=fa]');
 			p.className = 'demo-hint';
-			p.textContent = code ? 'نسخه‌ی نمایشی: هر ۶ رقمی که بزنی قبوله.' : 'نسخه‌ی نمایشی: خرید واقعی نیست و چیزی که بنویسی جایی فرستاده نمی‌شه.';
+			p.lang = fa ? 'fa' : 'en';
+			p.textContent = fa ? (code ? 'نسخه‌ی نمایشی: هر ۶ رقمی که بزنی قبوله.' : 'نسخه‌ی نمایشی: خرید واقعی نیست و چیزی که بنویسی جایی فرستاده نمی‌شه.') : (code ? 'Preview: any 6 digits will do.' : 'Preview: nothing is really bought, and what you type is sent nowhere.');
 			h.append(p);
 		});
 	};

@@ -4,7 +4,8 @@
  *   <canvas data-light data-hot=".76,.58" data-hot-s=".72,.36"></canvas>
  *
  * data-hot is where the lamp stands (from the left, from the top); data-hot-s the same on a
- * phone; data-turn="-1" makes the edge fall to the right; data-power how strong it is.
+ * phone (or up to data-at pixels wide, where the page turns into one column earlier);
+ * data-turn="-1" makes the edge fall to the right; data-power how strong it is.
  *
  * The edge leans 10 degrees, like the lettering on the packs. The picture has what film has:
  * grain at 24 frames a second, a little red halation where it is hottest, a lens streak.
@@ -60,7 +61,6 @@
 	].join('\n');
 
 	var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-	var small = window.matchMedia('(max-width: 760px)');
 	var kick = 0; // a cut in the picture makes the lamp jump
 
 	function shader(gl, type, src) {
@@ -101,6 +101,7 @@
 
 		var pair = function (name, els) { return (canvas.getAttribute(name) || els).split(',').map(Number); };
 		var power = +canvas.getAttribute('data-power') || 1;
+		var small = window.matchMedia('(max-width: ' + (+canvas.getAttribute('data-at') || 760) + 'px)');
 		var quiet = canvas.hasAttribute('data-quiet') || still; // no switching on, just there
 		var t0 = performance.now(), last = 0, raf = 0, seen = false, lost = false, born = 0, px = 0.5, tx = 0.5;
 
