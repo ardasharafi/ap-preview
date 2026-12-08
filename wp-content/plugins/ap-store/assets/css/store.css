@@ -8,12 +8,12 @@
  *  6 small screens    7 the owner's way back
  */
 
-@font-face { font-family: Vazirmatn; src: url(../fonts/vazirmatn-400.woff2) format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0600-06FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: Vazirmatn; src: url(../fonts/vazirmatn-500.woff2) format("woff2"); font-weight: 500; font-display: swap; unicode-range: U+0600-06FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: Vazirmatn; src: url(../fonts/vazirmatn-700.woff2) format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0600-06FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: Vazirmatn; src: url(../fonts/vazirmatn-800.woff2) format("woff2"); font-weight: 800; font-display: swap; unicode-range: U+0600-06FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: IRANSansX; src: url(../fonts/iransansx-regular.woff) format("woff"); font-weight: 400; font-display: swap; unicode-range: U+0600-06FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: IRANSansX; src: url(../fonts/iransansx-medium.woff) format("woff"); font-weight: 500; font-display: swap; unicode-range: U+0600-06FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: IRANSansX; src: url(../fonts/iransansx-bold.woff) format("woff"); font-weight: 700; font-display: swap; unicode-range: U+0600-06FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: IRANSansX; src: url(../fonts/iransansx-extrabold.woff) format("woff"); font-weight: 800; font-display: swap; unicode-range: U+0600-06FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
 /* Persian inside the display letters: the same weight, in the Persian face */
-@font-face { font-family: "AP Display"; src: url(../fonts/vazirmatn-800.woff2) format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0600-06FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "AP Display"; src: url(../fonts/iransansx-extrabold.woff) format("woff"); font-weight: 400; font-display: swap; unicode-range: U+0600-06FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
 
 :root {
 	--a-bg: var(--bg, #050607);
@@ -28,7 +28,7 @@
 	--a-out: cubic-bezier(.16, .84, .28, 1);
 	--a-io: cubic-bezier(.7, 0, .2, 1);
 	--a-d: "AP Display", Impact, "Arial Narrow", sans-serif;
-	--a-fa: Vazirmatn, Outfit, Tahoma, sans-serif;
+	--a-fa: IRANSansX, Outfit, Tahoma, sans-serif;
 	--a-bad: #ff9f8c;
 	--a-good: #93e0b6;
 }
@@ -138,7 +138,7 @@
 .aps-more li { display: flex; align-items: center; gap: 20px; padding: 11px 0; }
 .aps-more li a { margin-inline-end: auto; font-family: Outfit, sans-serif; text-decoration: none; }
 .aps-more li a:hover { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
-.aps-more .aps-price b, [lang="fa"] .aps-more .aps-price b:not([dir]) { font: 400 17px/1 Outfit, Vazirmatn, sans-serif; }
+.aps-more .aps-price b, [lang="fa"] .aps-more .aps-price b:not([dir]) { font: 400 17px/1 Outfit, IRANSansX, sans-serif; }
 .aps-more .aps-link { color: var(--a-ink); }
 .aps-drawer footer { flex: none; padding-top: 24px; padding-bottom: calc(26px + env(safe-area-inset-bottom)); border-top: 1px solid var(--a-line2); }
 .aps-drawer footer .aps-btn { width: 100%; min-height: 70px; margin: 22px 0 16px; font-size: 28px; }
@@ -268,7 +268,7 @@
 .aps-mine h3 + p { margin-top: 6px; color: var(--a-soft); }
 .aps-files { margin-top: 20px !important; max-width: 760px; }
 .aps-files li { display: flex; justify-content: space-between; align-items: center; gap: 22px; padding: 12px 0; border-top: 1px solid var(--a-line); }
-.aps-files bdi { display: block; font-family: Outfit, Vazirmatn, sans-serif; overflow-wrap: anywhere; }
+.aps-files bdi { display: block; font-family: Outfit, IRANSansX, sans-serif; overflow-wrap: anywhere; }
 .aps-files small { color: var(--a-mute); }
 .aps-files small.is-bad { color: var(--a-bad); }
 .aps-files .aps-btn { flex: none; }

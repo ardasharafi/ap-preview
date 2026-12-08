@@ -27,9 +27,9 @@
 	--cut: 12px;
 	--out: cubic-bezier(.16, .84, .28, 1);
 	--io: cubic-bezier(.7, 0, .2, 1);
-	--d: "AP Display", Vazirmatn, Impact, "Arial Narrow", sans-serif;
-	--f: Outfit, Vazirmatn, "Helvetica Neue", Arial, sans-serif;
-	--fa: Vazirmatn, Outfit, Tahoma, sans-serif;
+	--d: "AP Display", IRANSansX, Impact, "Arial Narrow", sans-serif;
+	--f: Outfit, IRANSansX, "Helvetica Neue", Arial, sans-serif;
+	--fa: IRANSansX, Outfit, Tahoma, sans-serif;
 	/* the store's own pieces take these */
 	--ice-2: #dcebf5;
 }
