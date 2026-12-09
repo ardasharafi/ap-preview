@@ -198,6 +198,28 @@
 	});
 
 	/* ---------------------------------------------------------------- the player loads only when asked */
+	/* YouTube still won't play here for some visitors (no YouTube cookies, often on a VPN: "confirm you're not a bot").
+	   Its player tells the page what it is doing; if the video hasn't started after a few seconds, offer YouTube itself. */
+	function offer(f, help) {
+		var yt = 'https://www.youtube.com', on, ping, wait;
+		if (!help) { return; }
+		on = function (e) {
+			var d;
+			if (e.source !== f.contentWindow || e.origin !== yt) { return; }
+			try { d = JSON.parse(e.data); } catch (x) { return; }
+			clearInterval(ping);
+			if (d && d.info && (d.info.playerState === 1 || d.info.currentTime > 0)) {
+				help.hidden = true;
+				clearTimeout(wait);
+				window.removeEventListener('message', on);
+			}
+		};
+		window.addEventListener('message', on);
+		ping = setInterval(function () {
+			if (f.contentWindow) { f.contentWindow.postMessage('{"event":"listening","id":1,"channel":"widget"}', yt); }
+		}, 400);
+		wait = setTimeout(function () { help.hidden = false; }, 7000);
+	}
 	$$('[data-player]').forEach(function (el) {
 		var btn = $('.player__go', el), box = $('.player__box', el);
 		btn.addEventListener('click', function () {
@@ -207,10 +229,12 @@
 				f.src = mp4; f.controls = true; f.autoplay = true; f.playsInline = true;
 			} else {
 				f = doc.createElement('iframe');
-				f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(yt) + '?autoplay=1&rel=0&modestbranding=1&playsinline=1&color=white';
+				// youtube.com, not youtube-nocookie.com: without its own cookies YouTube asks many visitors to sign in to prove they're not a bot.
+				f.src = 'https://www.youtube.com/embed/' + encodeURIComponent(yt) + '?autoplay=1&rel=0&playsinline=1&color=white&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
 				f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
 				f.referrerPolicy = 'strict-origin-when-cross-origin';
 				f.allowFullscreen = true;
+				offer(f, $('.player__help', el));
 			}
 			f.title = el.getAttribute('data-title');
 			box.appendChild(f);
