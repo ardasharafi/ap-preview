@@ -7,7 +7,8 @@
 (function () {
 	'use strict';
 
-	var BOOT = JSON.parse(document.getElementById('aps-boot').textContent), KEY = 'ap-preview';
+	var BOOT = JSON.parse(document.getElementById('aps-boot').textContent), KEY = 'ap-preview', FA = BOOT.lang !== 'en';
+	var HERE = document.currentScript.src.replace(/demo\.js.*$/, ''); // this folder: the same one for both languages
 	var S = load();
 	function load() {
 		var blank = { me: null, owned: [], orders: [], next: null, ticket: null, change: null };
@@ -45,7 +46,7 @@
 		ok_message: ['This is a preview, so the message wasn’t sent.', 'این نسخه‌ی نمایشیه و پیامت جایی فرستاده نشد.'],
 		ok_news: ['This is a preview, so nothing was sent.', 'این نسخه‌ی نمایشیه و ایمیلی فرستاده نشد.']
 	};
-	function Oops(code, status, b) { this.code = code; this.status = status || 400; this.message = (SAY[code] || ['', ''])[b && b.lang === 'fa' ? 1 : 0]; }
+	function Oops(code, status) { this.code = code; this.status = status || 400; this.message = (SAY[code] || ['', ''])[FA ? 1 : 0]; }
 	var pack = function (id) { return BOOT.packs.filter(function (p) { return p.id === Number(id); })[0]; };
 	var latin = function (s) { return String(s || '').replace(/[۰-۹]/g, function (d) { return d.charCodeAt(0) - 0x06F0; }).replace(/[^\d+]/g, ''); };
 	var isMail = function (s) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(s || '').trim()); };
@@ -55,7 +56,7 @@
 	var now = function () { return Math.floor(Date.now() / 1000); };
 	var inside = function () { return { me: S.me, nonce: 'preview', owned: S.owned, out: BOOT.account + '?out=1' }; };
 	var sent = function (to, sms) { return { masked: sms ? maskPhone(to) : maskMail(to), ttl: 600, wait: 60, len: 6 }; };
-	var digits = function (b) { if (!/^\d{5}$/.test(String(b.capn || ''))) { throw new Oops('captcha', 400, b); } };
+	var digits = function (b) { if (!/^\d{5}$/.test(String(b.capn || ''))) { throw new Oops('captcha', 400); } };
 
 	function quote(b) {
 		var usd = b.method === 'paypal', lines = [], had = [];
@@ -64,7 +65,7 @@
 			lines.push({ id: p.id, title: p.title, fa: p.fa, count: p.count, price: usd ? p.usd : p.irt, img: p.img });
 		});
 		var sub = lines.reduce(function (s, l) { return s + l.price; }, 0), code = String(b.coupon || '').trim().toUpperCase();
-		if (code && code !== 'DEMO20') { throw new Oops('coupon_bad', 409, b); }
+		if (code && code !== 'DEMO20') { throw new Oops('coupon_bad', 409); }
 		var off = code ? Math.round(sub * 0.2) : 0;
 		return { method: usd ? 'paypal' : 'rial', cur: usd ? 'USD' : 'IRT', lines: lines, owned: had, subtotal: sub, discount: off, tax_pct: 0, tax: 0, total: sub - off, coupon: code };
 	}
@@ -74,12 +75,12 @@
 	};
 
 	var API = {
-		'GET gate': function (b, q) { var o = { pow: 'preview', bits: 1 }; if (q.get('cap')) { o.cap = { id: 'preview', img: BOOT.home + 'demo/cap-' + (1 + Math.floor(Math.random() * 5)) + '.png' }; } return o; },
+		'GET gate': function (b, q) { var o = { pow: 'preview', bits: 1 }; if (q.get('cap')) { o.cap = { id: 'preview', img: HERE + 'cap-' + (1 + Math.floor(Math.random() * 5)) + '.png' }; } return o; },
 		'POST join/start': function (b) {
 			var ir = b.region === 'ir', name = String(b.name || '').trim(), phone = mobile(b.phone), mail = String(b.email || '').trim().toLowerCase();
-			if (name.length < 2 || name.length > 60) { throw new Oops('name', 400, b); }
-			if (ir && !phone) { throw new Oops('phone', 400, b); }
-			if (!isMail(mail)) { throw new Oops('email', 400, b); }
+			if (name.length < 2 || name.length > 60) { throw new Oops('name', 400); }
+			if (ir && !phone) { throw new Oops('phone', 400); }
+			if (!isMail(mail)) { throw new Oops('email', 400); }
 			digits(b);
 			S.ticket = { name: name, email: mail, email_ok: !ir, phone: ir ? phone : '', phone_ok: ir, region: ir ? 'ir' : 'intl', staff: false };
 			save();
@@ -89,7 +90,7 @@
 		'POST join/again': function () { var t = S.ticket; return Object.assign(sent(t.phone_ok ? t.phone : t.email, t.phone_ok), { step: t.phone_ok ? 'sms' : 'email' }); },
 		'POST login/send': function (b) {
 			var mail = isMail(b.target), to = mail ? String(b.target).trim().toLowerCase() : mobile(b.target);
-			if (!to) { throw new Oops('target', 400, b); }
+			if (!to) { throw new Oops('target', 400); }
 			if (!b.again) { digits(b); }
 			S.ticket = { name: mail ? to.split('@')[0] : 'AP', email: mail ? to : '', email_ok: mail, phone: mail ? '' : to, phone_ok: !mail, region: mail ? 'intl' : 'ir', staff: false };
 			save();
@@ -99,20 +100,20 @@
 		'POST quote': function (b) { return { quote: quote(b) }; },
 		'POST checkout': function (b) {
 			var q = quote(b), abc = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', code = 'AP';
-			if (!q.lines.length) { throw new Oops('cart_empty', 409, b); }
+			if (!q.lines.length) { throw new Oops('cart_empty', 409); }
 			for (var i = 0; i < 8; i++) { code += abc[Math.floor(Math.random() * 32)]; }
 			S.next = { code: code, ids: q.lines.map(function (l) { return l.id; }), items: q.lines.map(function (l) { return l.title; }), total: q.total, cur: q.cur, lang: b.lang };
 			save();
 			return { url: BOOT.home + 'pay/' };
 		},
 		'GET me': function () {
-			return { me: S.me, orders: S.orders, devices: [here()], packs: S.owned.map(pack).filter(Boolean).map(function (p) { return { id: p.id, title: p.title, fa: p.fa, count: p.count, format: '', img: p.img, url: p.url, files: [{ id: p.id, name: p.title.replace(/ /g, '-') + '.zip', size: '' }] }; }) };
+			return { me: S.me, orders: S.orders, devices: [here()], packs: S.owned.map(pack).filter(Boolean).map(function (p) { return { id: p.id, title: p.title, fa: p.fa, count: p.count, cfa: p.cfa, format: '', img: p.img, url: p.url, files: [{ id: p.id, name: p.title.replace(/ /g, '-') + '.zip', size: '' }] }; }) };
 		},
-		'POST me': function (b) { var n = String(b.name || '').trim(); if (n.length < 2) { throw new Oops('name', 400, b); } S.me.name = n; save(); return { me: S.me }; },
-		'POST me/file': function (b) { throw new Oops('no_file', 503, b); },
+		'POST me': function (b) { var n = String(b.name || '').trim(); if (n.length < 2) { throw new Oops('name', 400); } S.me.name = n; save(); return { me: S.me }; },
+		'POST me/file': function (b) { throw new Oops('no_file', 503); },
 		'POST me/contact/send': function (b) {
 			var mail = b.kind === 'email', v = mail ? String(b.value || '').trim().toLowerCase() : mobile(b.value);
-			if (mail ? !isMail(v) : !v) { throw new Oops(mail ? 'email' : 'phone', 400, b); }
+			if (mail ? !isMail(v) : !v) { throw new Oops(mail ? 'email' : 'phone', 400); }
 			S.change = { kind: b.kind, value: v };
 			save();
 			return sent(v, !mail);
@@ -120,13 +121,13 @@
 		'POST me/contact/code': function () { var c = S.change; if (c) { S.me[c.kind] = c.value; S.me[c.kind + '_ok'] = true; S.change = null; save(); } return { me: S.me }; },
 		'POST me/device': function () { return { devices: [here()] }; },
 		'POST me/out': function () { S.me = null; save(); return {}; },
-		'POST news': function (b) { if (!isMail(b.email)) { throw new Oops('email', 400, b); } return { message: SAY.ok_news[0] }; },
+		'POST news': function (b) { if (!isMail(b.email)) { throw new Oops('email', 400); } return { message: SAY.ok_news[FA ? 1 : 0] }; },
 		'POST contact': function (b) {
-			if (String(b.name || '').trim().length < 2) { throw new Oops('name', 400, b); }
-			if (!isMail(b.email)) { throw new Oops('email', 400, b); }
-			if (String(b.body || '').trim().length < 10) { throw new Oops('message', 400, b); }
+			if (String(b.name || '').trim().length < 2) { throw new Oops('name', 400); }
+			if (!isMail(b.email)) { throw new Oops('email', 400); }
+			if (String(b.body || '').trim().length < 10) { throw new Oops('message', 400); }
 			digits(b);
-			return { message: SAY.ok_message[0] };
+			return { message: SAY.ok_message[FA ? 1 : 0] };
 		}
 	};
 
@@ -146,11 +147,9 @@
 	if (bank) {
 		var n = S.next;
 		if (!n) { location.replace(BOOT.account); return; }
-		var fa = n.cur === 'IRT', money = fa ? String(n.total).replace(/\B(?=(\d{3})+(?!\d))/g, '٬').replace(/\d/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[d]; }) + ' تومان' : '$' + (n.total / 100).toFixed(2);
+		var fa = FA, sum = String(n.total).replace(/\B(?=(\d{3})+(?!\d))/g, fa ? '٬' : ',');
+		var money = n.cur === 'USD' ? '$' + (n.total / 100).toFixed(2) : fa ? sum.replace(/\d/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[d]; }) + ' تومان' : sum + ' Toman';
 		var el = function (tag, cls, text) { var x = document.createElement(tag); if (cls) { x.className = cls; } x.textContent = text; return x; };
-		bank.lang = fa ? 'fa' : 'en';
-		bank.dir = fa ? 'rtl' : 'ltr';
-		if (fa) { bank.closest('.aps-home').classList.add('is-rtl'); }
 		var go = function (paid) {
 			if (paid) {
 				n.ids.forEach(function (id) { if (S.owned.indexOf(id) < 0) { S.owned.unshift(id); } });
@@ -165,7 +164,7 @@
 		yes.addEventListener('click', function () { go(true); });
 		no.addEventListener('click', function () { go(false); });
 		row.append(yes, no);
-		bank.append(el('h1', '', money), el('p', '', fa ? 'توی سایت اصلی، اینجا صفحه‌ی خود درگاه باز می‌شه و خریدار با کارت بانکیش پرداخت می‌کنه. این فقط یه نمایشه و پولی جابه‌جا نمی‌شه.' : 'On the real site the payment page opens here and the buyer pays there. This is only a preview: no money moves.'), row);
+		bank.append(el('h1', '', money), el('p', '', fa ? 'توی سایت اصلی، اینجا صفحه‌ی خود درگاه باز می‌شه و خریدار همون‌جا پرداخت می‌کنه. این فقط یه نمایشه و پولی جابه‌جا نمی‌شه.' : 'On the real site the payment page opens here and the buyer pays there. This is only a preview: no money moves.'), row);
 	}
 
 	/* ---------------------------------------------------------------- saying so, where it matters */
@@ -174,14 +173,14 @@
 	document.head.append(css);
 	var tag = document.createElement('p');
 	tag.className = 'demo-tag';
-	tag.textContent = 'Preview';
+	tag.textContent = FA ? 'نسخه‌ی نمایشی' : 'Preview';
 	document.body.append(tag);
 	var foot = document.querySelector('.foot'); // at the end of a page it makes room for the logo
 	if (foot && window.IntersectionObserver) { new IntersectionObserver(function (es) { tag.classList.toggle('is-off', es[es.length - 1].isIntersecting); }).observe(foot); }
 	var hint = function () {
 		document.querySelectorAll('.aps-scr > header').forEach(function (h) {
 			if (h.querySelector('.demo-hint')) { return; }
-			var p = document.createElement('p'), code = h.parentNode.querySelector('.aps-code'), fa = !!h.closest('[lang=fa]');
+			var p = document.createElement('p'), code = h.parentNode.querySelector('.aps-code'), fa = FA;
 			p.className = 'demo-hint';
 			p.lang = fa ? 'fa' : 'en';
 			p.textContent = fa ? (code ? 'نسخه‌ی نمایشی: هر ۶ رقمی که بزنی قبوله.' : 'نسخه‌ی نمایشی: خرید واقعی نیست و چیزی که بنویسی جایی فرستاده نمی‌شه.') : (code ? 'Preview: any 6 digits will do.' : 'Preview: nothing is really bought, and what you type is sent nowhere.');

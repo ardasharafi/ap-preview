@@ -1,8 +1,7 @@
 /*
  * The theme's behaviour: the packs coming up from behind their lines and turning with the
  * pointer, the takes in the hero, raw against graded, the list of videos, the portfolio
- * filter, the player, the language of a pack's text, sound previews. No library. Buying is
- * in the plugin's own script.
+ * filter, the player, sound previews. No library. Buying is in the plugin's own script.
  */
 (function () {
 	'use strict';
@@ -47,11 +46,11 @@
 		window.addEventListener('scroll', stick, { passive: true });
 		stick();
 	}
-	var burger = $('.burger'), menu = $('#menu');
+	var burger = $('.burger'), menu = $('#menu'), word = burger ? burger.getAttribute('aria-label') : '';
 	if (burger && menu) {
 		var open = function (on) {
 			burger.setAttribute('aria-expanded', on ? 'true' : 'false');
-			burger.setAttribute('aria-label', on ? 'Close the menu' : 'Menu');
+			burger.setAttribute('aria-label', on ? burger.getAttribute('data-close') : word);
 			if (on) {
 				menu.hidden = false;
 				void menu.offsetWidth;
@@ -71,13 +70,13 @@
 	/* ---------------------------------------------------------------- the case leans and catches the light */
 	if (fine && !still) {
 		$$('[data-tilt]').forEach(function (el) {
-			var area = el.closest('.open, .hero, .row') || el, big = !el.closest('.row'), box = null;
+			var area = el.closest('.open, .hero, .row') || el, big = !el.closest('.row'), fa = !!el.closest('.is-fa'), box = null;
 			area.addEventListener('pointerenter', function () { box = area.getBoundingClientRect(); });
 			area.addEventListener('pointermove', function (e) {
 				if (!box) { box = area.getBoundingClientRect(); }
 				var x = clamp((e.clientX - box.left) / box.width, 0, 1), y = clamp((e.clientY - box.top) / box.height, 0, 1);
 				el.classList.add('is-held');
-				el.style.setProperty('--ry', (big ? (el.closest('.is-fa') ? 30 : 14) - x * 44 : 16 - x * 34).toFixed(2) + 'deg');
+				el.style.setProperty('--ry', (big ? (fa ? 30 : 14) - x * 44 : (fa ? 18 : 16) - x * 34).toFixed(2) + 'deg');
 				el.style.setProperty('--rx', ((0.5 - y) * (big ? 12 : 7)).toFixed(2) + 'deg');
 				el.style.setProperty('--sx', (112 - x * 124).toFixed(1) + '%');
 			});
@@ -242,25 +241,6 @@
 			btn.style.display = 'none';
 			f.focus();
 		});
-	});
-
-	/* ---------------------------------------------------------------- a pack's text in English or Persian */
-	$$('[data-lang-box]').forEach(function (el) {
-		var btns = $$('[data-lang]', el);
-		if (!btns.length) { return; }
-		function set(l, keep) {
-			el.classList.toggle('is-fa', l === 'fa');
-			btns.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-lang') === l ? 'true' : 'false'); });
-			if (keep) { try { localStorage.setItem('ap-text', l); } catch (e) { /* private window */ } }
-		}
-		btns.forEach(function (b) {
-			b.addEventListener('click', function () {
-				var l = b.getAttribute('data-lang');
-				if ((l === 'fa') === el.classList.contains('is-fa')) { return; }
-				if (doc.startViewTransition && !still) { doc.startViewTransition(function () { set(l, true); }); } else { set(l, true); }
-			});
-		});
-		try { if (localStorage.getItem('ap-text') === 'fa') { set('fa'); } } catch (e) { /* fine */ }
 	});
 
 	/* ---------------------------------------------------------------- the bar that follows once the main button is gone */

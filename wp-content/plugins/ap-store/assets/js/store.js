@@ -5,8 +5,8 @@
  * The cart is a list of pack numbers in this browser. Prices shown here are only for the
  * eye; the server works them out again before anyone pays.
  *
- * Toman is the price; dollars stand beside it. Buying speaks Persian for toman and English
- * for dollars, and a word on every screen changes it.
+ * Toman is the price; dollars stand beside it. Everything speaks the page's language: Persian
+ * on the plain addresses, English under /en/. Either way to pay is open in both.
  */
 (() => {
 	'use strict';
@@ -19,7 +19,7 @@
 	/* ================================================================ words */
 
 	const EN = {
-		close: 'Close', other: 'فارسی', step: 'Step %s of %s',
+		close: 'Close', acct: 'Account', step: 'Step %s of %s',
 		cart_t: 'Cart', cart_empty: 'Your cart is empty.', cart_see: 'See the packs', total: 'Total', checkout: 'Checkout', remove: 'Remove', cart_note: 'One payment, no subscription. Your files arrive right after.',
 		buy: 'Add to cart', added: 'View cart', mine: 'In your account', more_t: 'The other packs',
 		how_t: 'How will you pay?', how_p: 'Either way you pay on their own page. Your card details never reach this site.',
@@ -44,7 +44,7 @@
 		failed_t: 'The payment didn’t go through', failed_p: 'Your cart is still here. If money left your account, it comes back within 72 hours.', cancel_t: 'You cancelled the payment', cancel_p: 'Nothing was taken. Your cart is still here.', refused_t: 'This payment wasn’t taken', refused_p: 'You already had these packs, or the discount code ran out in between. Any money taken goes back to you by itself.', try: 'Try again',
 	};
 	const FA = {
-		close: 'بستن', other: 'English', step: 'مرحله‌ی %s از %s',
+		close: 'بستن', acct: 'حساب', step: 'مرحله‌ی %s از %s',
 		cart_t: 'سبد خرید', cart_empty: 'سبدت خالیه.', cart_see: 'دیدن پکیج‌ها', total: 'جمع', checkout: 'ادامه‌ی خرید', remove: 'حذف', cart_note: 'یه بار پرداخت می‌کنی و اشتراک نداره. فایل‌ها همون لحظه به دستت می‌رسن.',
 		buy: 'افزودن به سبد', added: 'دیدن سبد', mine: 'توی حسابته', more_t: 'بقیه‌ی پکیج‌ها',
 		how_t: 'چطوری پرداخت می‌کنی؟', how_p: 'هر کدوم رو بزنی، پرداخت توی صفحه‌ی خودشونه و شماره‌ی کارتت به این سایت نمی‌رسه.',
@@ -70,10 +70,8 @@
 	};
 	const fa = (s) => String(s).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]).replace(/,/g, '٬');
 	const latin = (s) => String(s).replace(/[۰-۹]/g, (d) => d.charCodeAt(0) - 0x06F0).replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x0660);
-	let guess = 'en';
-	try { if (/^fa/i.test(navigator.language || '') || Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Tehran') { guess = 'fa'; } } catch (e) { /* English then */ }
 	const keep = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { if (v === null) { localStorage.removeItem(k); } else { localStorage.setItem(k, v); } } catch (e) { /* private window */ } } };
-	let lang = guess;
+	const lang = BOOT.lang === 'en' ? 'en' : 'fa';
 	const t = (k, ...a) => { let s = (lang === 'fa' ? FA : EN)[k] || k; a.forEach((v) => { s = s.replace('%s', v); }); return s; };
 	const num = (v) => (lang === 'fa' ? fa(v) : String(v));
 	const ltr = (s) => '⁦' + s + '⁩';
@@ -86,7 +84,7 @@
 	/** A price as it stands everywhere on the site: toman large, dollars beside it. Either may be 0. */
 	function price(irt, usd, cls) {
 		const s = irt ? money(irt, 'IRT').split(' ') : [];
-		return h('span', { class: 'aps-price ' + (cls || '') }, irt ? [h('b', null, s[0]), h('small', null, s[1])] : null, usd ? h(irt ? 'i' : 'b', { dir: 'ltr' }, money(usd, 'USD', 'en')) : null);
+		return h('span', { class: 'aps-price ' + (cls || '') }, irt ? [h('b', null, s[0]), h('small', null, s[1])] : null, usd && irt ? h('i', null, h('bdi', { dir: 'ltr' }, money(usd, 'USD', 'en'))) : usd ? h('b', { dir: 'ltr' }, money(usd, 'USD', 'en')) : null);
 	}
 
 	/* ================================================================ small tools */
@@ -133,7 +131,7 @@
 	const session = (async () => {
 		if (!keep.get('ap-in') && !document.getElementById('aps-account')) { return; }
 		try {
-			const r = await fetch(BOOT.ajax + '?action=aps_session', { credentials: 'same-origin', cache: 'no-store' });
+			const r = await fetch(BOOT.ajax + '?action=aps_session&lang=' + lang, { credentials: 'same-origin', cache: 'no-store' });
 			const d = await r.json();
 			if (d.me) { signed(d); } else { keep.set('ap-in', null); }
 		} catch (e) { /* the page works without it */ }
@@ -211,18 +209,15 @@
 	const sum = (k) => cart.reduce((s, id) => s + pack(id)[k], 0);
 	window.addEventListener('storage', (e) => { if (e.key === 'ap-cart') { try { cart = JSON.parse(e.newValue || '[]').filter(pack); } catch (x) { cart = []; } paint(); if (drawer.box) { drawer.fill(); } } });
 
-	/** The language last chosen: in the cart, or on a pack's own page. */
-	const spoken = () => keep.get('ap-lang') || (keep.get('ap-text') === 'fa' ? 'fa' : 'en');
-
 	/** The page's own buttons: the count, "add" buttons, the sign-in link. */
 	function paint() {
-		document.querySelectorAll('[data-cart-count]').forEach((el) => { el.textContent = cart.length; });
+		document.querySelectorAll('[data-cart-count]').forEach((el) => { el.textContent = num(cart.length); });
 		document.querySelectorAll('[data-add]').forEach((b) => {
 			const id = Number(b.getAttribute('data-add')), mine = S.owned.indexOf(id) >= 0, inCart = cart.indexOf(id) >= 0;
 			b.classList.toggle('is-in', mine || inCart);
-			b.querySelectorAll('span').forEach((s) => { s.textContent = (s.lang === 'fa' ? FA : EN)[mine ? 'mine' : inCart ? 'added' : 'buy']; });
+			const word = b.querySelector('span'); if (word) { word.textContent = t(mine ? 'mine' : inCart ? 'added' : 'buy'); }
 		});
-		document.querySelectorAll('[data-account]').forEach((a) => { a.textContent = S.me ? (S.me.name || 'Account') : 'Sign in'; });
+		document.querySelectorAll('[data-account]').forEach((a) => { a.textContent = S.me ? (S.me.name || t('acct')) : t('signin'); });
 	}
 
 	document.addEventListener('click', (e) => {
@@ -241,7 +236,7 @@
 		const op = e.target.closest('[data-cart-open]');
 		if (op) { e.preventDefault(); drawer.open(op); return; }
 		const acc = e.target.closest('[data-account]');
-		if (acc && !S.me && !document.getElementById('aps-account') && !e.ctrlKey && !e.metaKey) { e.preventDefault(); lang = spoken(); card.open(() => signin(), acc); }
+		if (acc && !S.me && !document.getElementById('aps-account') && !e.ctrlKey && !e.metaKey) { e.preventDefault(); card.open(() => signin(), acc); }
 	});
 
 	/* ================================================================ layers: the cart, and the room where people pay */
@@ -292,11 +287,10 @@
 	}
 
 	const drawer = layer('drawer');
-	drawer.open = (opener) => { lang = spoken(); drawer.show(opener); drawer.fill(); drawer.box.focus({ preventScroll: true }); };
+	drawer.open = (opener) => { drawer.show(opener); drawer.fill(); drawer.box.focus({ preventScroll: true }); };
 	drawer.fill = () => {
 		const b = drawer.box;
 		if (!b) { return; }
-		b.lang = lang; b.dir = lang === 'fa' ? 'rtl' : 'ltr';
 		b.setAttribute('aria-label', t('cart_t'));
 		const lines = cart.map((id) => {
 			const p = pack(id);
@@ -306,7 +300,7 @@
 		const rest = BOOT.packs.filter((p) => cart.indexOf(p.id) < 0 && S.owned.indexOf(p.id) < 0).slice(0, 3);
 		const more = cart.length && rest.length ? h('div', { class: 'aps-more' }, h('h3', null, t('more_t')), h('ul', null, rest.map((p) => h('li', null, h('a', { href: p.url }, p.title), price(p.irt, p.irt ? 0 : p.usd), link(t('add'), () => { cart.push(p.id); saveCart(); }))))) : '';
 		b.replaceChildren(
-			h('header', null, h('h2', null, t('cart_t')), h('div', { class: 'aps-tools' }, flip(() => drawer.fill()), x(() => drawer.close()))),
+			h('header', null, h('h2', null, t('cart_t')), h('div', { class: 'aps-tools' }, x(() => drawer.close()))),
 			cart.length ? h('div', { class: 'aps-lines' }, h('ul', null, lines), more) : h('div', { class: 'aps-empty' }, h('p', null, t('cart_empty')), h('a', { class: 'aps-btn', href: BOOT.shop }, t('cart_see'), icon('arrow'))),
 			cart.length ? h('footer', null, h('p', { class: 'aps-total' }, h('span', null, t('total')), price(sum('irt'), sum('usd'), 'aps-price--big')), h('button', { class: 'aps-btn', type: 'button', onclick: () => { const ids = cart.slice(); drawer.close(); card.open(buy, document.querySelector('[data-cart-open]'), ids); } }, t('checkout'), icon('arrow')), h('p', { class: 'aps-fine' }, t('cart_note'))) : '');
 	};
@@ -327,23 +321,19 @@
 	card.gone = () => { clearInterval(clock); };
 
 	const x = (fn) => h('button', { class: 'aps-x', type: 'button', 'aria-label': t('close'), onclick: fn }, icon('close'));
-	/** The word that changes the language on the spot. */
-	const flip = (again) => h('button', { class: 'aps-flip', type: 'button', lang: lang === 'fa' ? 'en' : 'fa', onclick: () => { lang = lang === 'fa' ? 'en' : 'fa'; keep.set('ap-lang', lang); again(); } }, t('other'));
 
 	/** Where screens are drawn: the room, or the sign-in place on the account page. */
 	let host = null;
 	const place = () => host || card.box;
 
-	/** A fresh screen. o: title, para, step [n, of], again (to redraw in the other language) */
+	/** A fresh screen. o: title, para, step [n, of] */
 	function screen(o, ...kids) {
 		clearInterval(clock);
 		const b = place();
 		if (!b) { return; }
-		b.lang = lang; b.dir = lang === 'fa' ? 'rtl' : 'ltr';
-		if (host) { page.lang = b.lang; page.dir = b.dir; page.parentNode.classList.toggle('is-rtl', lang === 'fa'); }
 		b.setAttribute('aria-label', o.title);
-		b.replaceChildren(h('div', { class: 'aps-top' }, h('p', null, o.step ? t('step', num(o.step[0]), num(o.step[1])) : ''), h('div', { class: 'aps-tools' }, o.again ? flip(o.again) : null, host ? null : x(() => card.close()))), h('div', { class: 'aps-scr' }, h('header', null, h('h2', null, h('span', null, o.title)), o.para ? h('p', { class: 'aps-p' }, o.para) : null), h('div', { class: 'aps-do' }, ...kids)));
-		if (!host && card.sum) { card.sum.lang = lang; card.sum.dir = b.dir; card.sum.replaceChildren(h('span', null, t('total')), price(way === 'paypal' ? 0 : sum('irt'), way === 'rial' ? 0 : sum('usd'), 'aps-price--big')); }
+		b.replaceChildren(h('div', { class: 'aps-top' }, h('p', null, o.step ? t('step', num(o.step[0]), num(o.step[1])) : ''), h('div', { class: 'aps-tools' }, host ? null : x(() => card.close()))), h('div', { class: 'aps-scr' }, h('header', null, h('h2', null, h('span', null, o.title)), o.para ? h('p', { class: 'aps-p' }, o.para) : null), h('div', { class: 'aps-do' }, ...kids)));
+		if (!host && card.sum) { card.sum.replaceChildren(h('span', null, t('total')), price(way === 'paypal' ? 0 : sum('irt'), way === 'rial' ? 0 : sum('usd'), 'aps-price--big')); }
 		b.scrollTop = 0;
 		const f = b.querySelector('[data-first]') || b.querySelector('.aps-scr input:not([tabindex="-1"]), .aps-scr button');
 		if (f && (!host || o.focus)) { f.focus({ preventScroll: true }); }
@@ -367,17 +357,16 @@
 		await session;
 		const r = BOOT.pay.rial && sum('irt') > 0, p = BOOT.pay.paypal && sum('usd') > 0;
 		if (!cart.length) { card.close(); return; }
-		if (!r && !p) { screen({ title: t('closed_t'), para: BOOT.support ? t('closed_m', ltr(BOOT.support)) : t('closed_p'), again: buy }); return; }
+		if (!r && !p) { screen({ title: t('closed_t'), para: BOOT.support ? t('closed_m', ltr(BOOT.support)) : t('closed_p') }); return; }
 		if (S.me) { way = way || (S.me.region === 'ir' && r ? 'rial' : p ? 'paypal' : 'rial'); pay(); return; }
 		if (r && p) { how(); } else { choose(r ? 'rial' : 'paypal'); }
 	}
 	function how() {
 		way = '';
 		const one = (m, title, sub, much, name) => h('button', { class: 'aps-way', type: 'button', 'data-first': m === 'rial', onclick: () => choose(m) }, h('b', null, title), much, h('small', null, sub), h('img', { src: BOOT.marks[m], alt: name, height: 24 }));
-		screen({ title: t('how_t'), para: t('how_p'), step: [1, 4], again: how }, h('div', { class: 'aps-ways' }, one('rial', t('t_rial'), t('t_rial_p'), price(sum('irt'), 0), 'Sepal'), one('paypal', t('t_usd'), t('t_usd_p'), price(0, sum('usd')), 'PayPal')), h('p', { class: 'aps-foot' }, h('span', null, t('have')), link(t('signin'), () => signin(buy))));
+		screen({ title: t('how_t'), para: t('how_p'), step: [1, 4] }, h('div', { class: 'aps-ways' }, one('rial', t('t_rial'), t('t_rial_p'), price(sum('irt'), 0), 'Sepal'), one('paypal', t('t_usd'), t('t_usd_p'), price(0, sum('usd')), 'PayPal')), h('p', { class: 'aps-foot' }, h('span', null, t('have')), link(t('signin'), () => signin(buy))));
 	}
-	/** Toman speaks Persian, dollars speak English. */
-	function choose(m) { way = m; lang = m === 'rial' ? 'fa' : 'en'; keep.set('ap-lang', lang); if (S.me) { pay(); } else { details(); } }
+	function choose(m) { way = m; if (S.me) { pay(); } else { details(); } }
 
 	function details() {
 		const ir = way === 'rial', cap = captcha(), err = errLine();
@@ -387,7 +376,7 @@
 			ir ? field(t('f_phone'), 'phone', { type: 'tel', inputmode: 'tel', autocomplete: 'tel', dir: 'ltr', placeholder: '0912 345 6789', value: typed.phone }) : null,
 			field(t('f_email'), 'email', { type: 'email', inputmode: 'email', autocomplete: 'email', dir: 'ltr', value: typed.email }),
 			h('input', { class: 'aps-hp', name: 'website', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true' }), cap.el, err, go,
-			h('p', { class: 'aps-fine' }, t('terms_a'), h('a', { href: BOOT.terms + (lang === 'fa' ? '#fa' : ''), target: '_blank', rel: 'noopener' }, t('terms_b')), t('terms_c')));
+			h('p', { class: 'aps-fine' }, t('terms_a'), h('a', { href: BOOT.terms, target: '_blank', rel: 'noopener' }, t('terms_b')), t('terms_c')));
 		const hold = () => { ['name', 'phone', 'email'].forEach((k) => { if (form.elements[k]) { typed[k] = form.elements[k].value; } }); };
 		form.addEventListener('submit', async (e) => {
 			e.preventDefault();
@@ -401,7 +390,7 @@
 			}
 		});
 		const both = BOOT.pay.rial && BOOT.pay.paypal;
-		screen({ title: t('det_t'), para: t(ir ? 'det_ir' : 'det_intl'), step: [2, 4], again: () => { hold(); details(); } }, form,
+		screen({ title: t('det_t'), para: t(ir ? 'det_ir' : 'det_intl'), step: [2, 4] }, form,
 			h('p', { class: 'aps-foot' }, both ? link(t(ir ? 'to_usd' : 'to_rial'), () => { hold(); choose(ir ? 'paypal' : 'rial'); }) : null, h('span', null, t('have') + ' ', link(t('signin'), () => signin(buy)))));
 	}
 
@@ -434,7 +423,7 @@
 			tick();
 		};
 		re.addEventListener('click', () => more(false));
-		screen({ title: t(sms ? 'code_sms' : 'code_mail'), para: t('code_p', num(len), ltr(d.masked)) + (sms ? '' : ' ' + t('code_spam')), step: o.steps, focus: true, again: () => code(Object.assign({}, o, { d: Object.assign({}, d, { wait: Math.max(0, left) }) })) }, form,
+		screen({ title: t(sms ? 'code_sms' : 'code_mail'), para: t('code_p', num(len), ltr(d.masked)) + (sms ? '' : ' ' + t('code_spam')), step: o.steps, focus: true }, form,
 			h('p', { class: 'aps-foot' }, re, o.back ? link(t('back'), o.back) : null, sms && o.mail !== false && o.steps ? link(t('by_mail'), () => more(true)) : null));
 		if (d.swapped) { say(err, t('swapped'), true); d = Object.assign({}, d, { swapped: false }); }
 		draw(); tick(); clock = setInterval(() => { if (left >= 0) { tick(); } }, 1000);
@@ -448,7 +437,7 @@
 		let q = null;
 		const both = BOOT.pay.rial && BOOT.pay.paypal;
 		const trust = ir && BOOT.trust ? h('a', { class: 'aps-trust', href: BOOT.trust.href, target: '_blank', rel: 'noopener', referrerpolicy: 'origin' }, h('img', { src: BOOT.trust.img, alt: t('trust'), referrerpolicy: 'origin' })) : null;
-		screen({ title: t('pay_t'), step: [4, 4], again: pay }, list, box, err, go,
+		screen({ title: t('pay_t'), step: [4, 4] }, list, box, err, go,
 			BOOT.test[way] ? h('p', { class: 'aps-fine aps-fine--test' }, t('test')) : null, trust,
 			h('p', { class: 'aps-foot' }, both ? link(t(ir ? 'to_usd' : 'to_rial'), () => { choose(ir ? 'paypal' : 'rial'); }) : null));
 		const row = (a, b, cls) => h('li', { class: cls || '' }, h('span', null, a), h('div', null, b));
@@ -478,7 +467,6 @@
 			try {
 				const r = await call('checkout', { items: q.lines.map((l) => l.id), method: way, coupon, expect: q.total });
 				go.textContent = t('going');
-				keep.set('ap-lang', lang);
 				location.assign(r.url);
 				setTimeout(() => { busy(go, false); go.textContent = label; }, 12000);
 			} catch (er) {
@@ -512,7 +500,7 @@
 			}
 		});
 		warm();
-		screen({ title: t('in_t'), para: t('in_p'), again: () => { signin(then); } }, form, h('p', { class: 'aps-foot' }, t('in_new')));
+		screen({ title: t('in_t'), para: t('in_p') }, form, h('p', { class: 'aps-foot' }, t('in_new')));
 	}
 
 	/** Adding, changing or confirming the email or mobile on the account. */
@@ -529,7 +517,7 @@
 				code({ d, send: (c) => call('me/contact/code', { kind, value: v, code: c }), again: ask, back: () => own(kind, then, v, para), then: (r) => { S.me = r.me; then(); } });
 			} catch (er) { say(err, er); busy(go, false); }
 		});
-		screen({ title: t(mail ? 'em_t' : 'ph_t'), para: para || '', again: () => own(kind, then, form.elements[kind].value, para && t('ph_p')) }, form);
+		screen({ title: t(mail ? 'em_t' : 'ph_t'), para: para || '' }, form);
 	}
 
 	/* ================================================================ the account page */
@@ -539,20 +527,17 @@
 
 	async function account() {
 		const q = new URLSearchParams(location.search), res = q.get('pay') || '', order = (q.get('order') || '').replace(/[^A-Z0-9]/g, '');
-		lang = keep.get('ap-lang') || (res ? guess : 'en');
 		if (res === 'ok') { cart = []; keep.set('ap-cart', '[]'); coupon = ''; }
 		await session;
-		const turn = () => { page.lang = lang; page.dir = lang === 'fa' ? 'rtl' : 'ltr'; page.parentNode.classList.toggle('is-rtl', lang === 'fa'); };
 		const said = { ok: 1, wait: 1, review: 1, failed: 1, cancel: 1, refused: 1 }[res] ? res : '';
 		/** The top of the page: what happened to a payment, or simply hello. */
 		const head = () => {
 			const bad = ['failed', 'cancel', 'refused'].indexOf(said) >= 0;
-			return h('header', { class: 'aps-hello' + (said ? ' is-' + said : '') }, h('div', { role: said ? 'status' : null }, h('h1', null, h('span', null, said ? t(said + '_t') : t('hello', S.me.name))), said ? h('p', null, t(said === 'ok' && !S.me ? 'ok_out' : said + '_p')) : null, said && order && said !== 'cancel' ? h('p', { class: 'aps-fine' }, t('a_order') + ' ' + ltr(order)) : null, bad && cart.length ? h('button', { class: 'aps-btn', type: 'button', onclick: (e) => card.open(buy, e.currentTarget, cart.slice()) }, t('try'), icon('arrow')) : null), S.me ? h('div', { class: 'aps-tools' }, flip(draw), S.out ? h('a', { class: 'aps-link', href: S.out, onclick: () => { keep.set('ap-in', null); } }, t('a_out')) : null) : null);
+			return h('header', { class: 'aps-hello' + (said ? ' is-' + said : '') }, h('div', { role: said ? 'status' : null }, h('h1', null, h('span', null, said ? t(said + '_t') : t('hello', S.me.name))), said ? h('p', null, t(said === 'ok' && !S.me ? 'ok_out' : said + '_p')) : null, said && order && said !== 'cancel' ? h('p', { class: 'aps-fine' }, t('a_order') + ' ' + ltr(order)) : null, bad && cart.length ? h('button', { class: 'aps-btn', type: 'button', onclick: (e) => card.open(buy, e.currentTarget, cart.slice()) }, t('try'), icon('arrow')) : null), S.me ? h('div', { class: 'aps-tools' }, S.out ? h('a', { class: 'aps-link', href: S.out, onclick: () => { keep.set('ap-in', null); } }, t('a_out')) : null) : null);
 		};
 		if (!S.me) {
 			const box = h('div', { class: 'aps-inline' });
 			page.replaceChildren(...[said ? head() : null, box].filter(Boolean));
-			turn();
 			page.parentNode.classList.add('is-out');
 			box.apDone = () => {
 				const lamp = page.parentNode.querySelector('[data-light]');
@@ -566,7 +551,6 @@
 		}
 		let d;
 		const draw = () => {
-			turn();
 			page.replaceChildren(head(), packsPart(d), h('div', { class: 'aps-two' }, ordersPart(d), h('div', null, detailsPart(draw), devicesPart(d, draw))));
 		};
 		try { d = await call('me'); } catch (e) { page.replaceChildren(h('p', { class: 'aps-err' }, e.message)); return; }
@@ -582,7 +566,7 @@
 
 	function packsPart(d) {
 		if (!d.packs.length) { return h('section', null, h('h2', null, t('a_packs')), h('p', { class: 'aps-p' }, t('a_none')), h('a', { class: 'aps-btn', href: BOOT.shop }, t('cart_see'), icon('arrow'))); }
-		return h('section', null, h('h2', null, t('a_packs')), h('ul', { class: 'aps-mine' }, d.packs.map((p) => h('li', null, h('img', { src: p.img, alt: '', width: 620, height: 1040 }), h('div', null, h('h3', null, p.title), h('p', null, ltr([p.count, p.format].filter(Boolean).join(', '))), p.files.length ? h('ul', { class: 'aps-files' }, p.files.map((f) => {
+		return h('section', null, h('h2', null, t('a_packs')), h('ul', { class: 'aps-mine' }, d.packs.map((p) => h('li', null, h('img', { src: p.img, alt: '', width: 620, height: 1040 }), h('div', null, h('h3', null, p.title), h('p', null, [lang === 'fa' && p.cfa ? p.cfa : p.count && ltr(p.count), p.format && ltr(p.format)].filter(Boolean).join(lang === 'fa' ? '، ' : ', ')), p.files.length ? h('ul', { class: 'aps-files' }, p.files.map((f) => {
 			const msg = h('small', { role: 'status' }, ltr(f.size));
 			const b = h('button', { class: 'aps-btn', type: 'button', 'aria-label': t('dl') + ' ' + f.name }, t('dl'), icon('down'));
 			b.addEventListener('click', async () => { busy(b, true); try { const r = await call('me/file', { file: f.id }); location.assign(r.url); msg.textContent = t('dl_go'); } catch (e) { msg.textContent = e.message; msg.className = 'is-bad'; } setTimeout(() => busy(b, false), 2500); });
@@ -612,7 +596,6 @@
 		f.elements.email.addEventListener('focus', warm, { once: true });
 		f.addEventListener('submit', async (e) => {
 			e.preventDefault();
-			lang = 'en';
 			busy(b, true); msg.textContent = ''; msg.className = 'news__say';
 			try { const r = await call('news', Object.assign({ email: latin(f.elements.email.value.trim()), website: f.elements.website.value }, await puzzle())); msg.textContent = r.message; f.elements.email.value = ''; } catch (er) { msg.textContent = er.message; msg.classList.add('is-bad'); }
 			busy(b, false);
@@ -620,13 +603,11 @@
 	});
 	document.querySelectorAll('[data-contact]').forEach((f) => {
 		const msg = f.querySelector('[role="status"]'), b = f.querySelector('button[type="submit"]');
-		lang = 'en';
 		const cap = captcha();
 		f.querySelector('[data-captcha]').replaceWith(cap.el);
 		f.addEventListener('focusin', warm, { once: true });
 		f.addEventListener('submit', async (e) => {
 			e.preventDefault();
-			lang = 'en';
 			busy(b, true); msg.textContent = ''; msg.className = 'form__say';
 			const v = (n) => f.elements[n].value;
 			try { const r = await call('contact', Object.assign({ name: v('name'), email: latin(v('email').trim()), topic: v('topic'), body: v('body'), website: v('website') }, cap.get(), await puzzle())); msg.textContent = r.message; msg.classList.add('is-ok'); f.reset(); cap.load(); } catch (er) { msg.textContent = er.message; msg.classList.add('is-bad'); if (['name', 'email', 'message'].indexOf(er.code) < 0) { cap.load(); } }
