@@ -243,6 +243,12 @@
 		});
 	});
 
+	/* ---------------------------------------------------------------- the seal's picture shows only once eNamad's server has sent it */
+	$$('[data-seal]').forEach(function (img) {
+		var on = function () { if (img.naturalWidth) { img.closest('.seal').classList.add('is-on'); } };
+		if (img.complete) { on(); } else { img.addEventListener('load', on); }
+	});
+
 	/* ---------------------------------------------------------------- the bar that follows once the main button is gone */
 	var bar = $('[data-buy-bar]'), main = $('[data-buy-main]');
 	if (bar && main) {

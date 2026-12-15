@@ -211,7 +211,7 @@ a.btn:hover .ic { transform: translateX(5px); }
 
 .view { padding: clamp(30px, 4vw, 64px) 0 clamp(70px, 8vw, 128px); }
 .view__screen { position: relative; background: #000; }
-.cmp { direction: ltr; --x: 50%; position: relative; height: min(41.84vw, 84vh); min-height: 420px; overflow: hidden; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+.cmp { direction: ltr; --x: 50%; position: relative; width: min(100%, 84vh * var(--arn, 1.7778)); aspect-ratio: var(--ar, 16 / 9); margin-inline: auto; overflow: hidden; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
 .cmp img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .cmp__a, .cmp__b { position: absolute; inset: 0; }
 .cmp__a { clip-path: inset(0 calc(100% - var(--x)) 0 0); }
@@ -221,10 +221,10 @@ a.btn:hover .ic { transform: translateX(5px); }
 .cmp__bar i::after { left: 9px; }
 .cmp:hover .cmp__bar i { height: 84px; margin-top: -42px; }
 .cmp__tag { position: absolute; bottom: 18px; font: 400 var(--s-4)/1 var(--d); text-transform: uppercase; text-shadow: 0 1px 14px rgba(0, 0, 0, .6); pointer-events: none; transition: opacity .2s; }
-.cmp__tag--a { left: max(var(--gut), (100vw - var(--w)) / 2); }
-.cmp__tag--b { right: max(var(--gut), (100vw - var(--w)) / 2); }
+.cmp__tag--a { left: clamp(12px, 2.2vw, 30px); }
+.cmp__tag--b { right: clamp(12px, 2.2vw, 30px); }
 .cmp.near-a .cmp__tag--a, .cmp.near-b .cmp__tag--b { opacity: 0; }
-.cmp__demo { position: absolute; left: max(var(--gut), (100vw - var(--w)) / 2); top: 18px; padding: 1px 10px; background: #f3c969; color: #1a1200; font: 500 12.5px/1.8 var(--f); }
+.cmp__demo { position: absolute; left: clamp(12px, 2.2vw, 30px); top: 18px; padding: 1px 10px; background: #f3c969; color: #1a1200; font: 500 12.5px/1.8 var(--f); }
 .view__stills { display: flex; gap: 4px; margin-top: 4px; overflow-x: auto; scrollbar-width: none; }
 .view__stills button { position: relative; display: block; width: clamp(120px, 14vw, 190px); aspect-ratio: 16 / 9; outline-offset: -4px; }
 .view__stills img { width: 100%; height: 100%; object-fit: cover; opacity: .46; transition: opacity .25s; }
@@ -476,6 +476,21 @@ a.btn:hover .ic { transform: translateX(5px); }
 .foot nav { display: flex; gap: 6px 20px; flex-wrap: wrap; }
 .foot nav a:hover { color: #fff; text-decoration: underline; text-underline-offset: 5px; }
 .foot__c { margin-inline-end: auto; }
+/* the seals: what a shop shows to be trusted, on a light card of their own, under a hairline */
+.foot__seals { display: flex; flex-wrap: wrap; gap: 14px; padding: 18px 0 26px; border-top: 1px solid var(--line); }
+.seal { display: flex; align-items: center; gap: 14px; color: var(--soft); transition: color .2s; }
+.seal:hover { color: var(--ink); }
+.seal__pic { display: grid; place-items: center; width: 76px; height: 76px; padding: 5px; background: #eef0f1; transition: transform .4s var(--out); }
+.seal:hover .seal__pic { transform: translateY(-2px); }
+.seal__pic img { width: 100%; height: 100%; object-fit: contain; }
+.seal__t { display: grid; gap: 2px; font-size: 13px; line-height: 1.6; }
+.seal__t b { font-size: 14px; font-weight: 600; color: var(--ink); }
+/* the picture comes from eNamad's own server, which can be slow or closed to some visitors: its card shows once it has really come */
+.seal:not(.is-on) .seal__pic { display: none; }
+.seal.is-on .seal__pic { animation: seal-in .5s var(--out); }
+@keyframes seal-in { from { opacity: 0; } }
+/* on a pack's page the buying bar stands over the end of the page: the footer makes room for it */
+body:has([data-buy-bar]) .foot { padding-bottom: 72px; }
 .social { display: flex; gap: 2px; }
 .social a { width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink); }
 .social a:hover { color: #a6d3ee; }
@@ -584,7 +599,8 @@ a.btn:hover .ic { transform: translateX(5px); }
 	.price i { margin-inline-start: 10px; padding-inline-start: 12px; font-size: 14.5px; }
 	.price--big b { font-size: 34px; }
 	.price--big i { font-size: 17px; }
-	.cmp { height: 118vw; max-height: 74vh; min-height: 0; }
+	.cmp__tag { bottom: 10px; font-size: 15px; }
+	.cmp__bar i { height: 48px; margin-top: -24px; }
 	.open__t { font-size: clamp(36px, 10.4vw, 70px); }
 	.open__buy { gap: 14px; }
 	.btn--big { width: 100%; min-height: 52px; font-size: 19px; }
